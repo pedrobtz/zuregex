@@ -8,7 +8,12 @@ on:
   schedule:
     - cron: "2 18 * * 0"
   workflow_dispatch:
+  # On a pull request, only `full-ci` runs this, once; the next push does
+  # not (ci.md, Lean PRs). A push still starts the workflow, with every job
+  # skipped and no runner taken, so that it cancels a full run of the commit
+  # it replaces.
   pull_request:
+    types: [synchronize, labeled]
 
 name: vendor.yaml
 
@@ -20,4 +25,8 @@ concurrency:
 
 jobs:
   vendor:
+    if: >-
+      github.event_name != 'pull_request'
+      || (github.event.action != 'synchronize'
+        && contains(github.event.pull_request.labels.*.name, 'full-ci'))
     uses: pedrobtz/r-actions/.github/workflows/vendor.yml@v1
